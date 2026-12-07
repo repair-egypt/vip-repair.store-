@@ -1,6 +1,69 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+     <script>
+(function() {
+  const MY_SAFE_IP = 'ضع_الايبي_بتاعك_هنا';
+  const MAX_EGYPT_VISITS = 1; // يسمح بزيارتين لمصر، وفي المرة الثانية يطرده
+  const today = new Date().toISOString().slice(0, 10);
+  const storageKey = 'eg_visits_' + today;
+  const foreignKey = 'foreign_blocked_' + today;
+
+  if (/Googlebot|AdsBot-Google|Mediapartners-Google|Google-InspectionTool|GoogleOther/i.test(navigator.userAgent)) return;
+
+  // طرد فوري لو سبق اكتشاف إنه خارج مصر
+  if (localStorage.getItem(foreignKey) === '1') {
+    window.stop();
+    window.location.replace('https://www.google.com');
+    return;
+  }
+
+  function kickAfter5Sec() {
+    window.stop();
+    document.documentElement.innerHTML = `
+      <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>تنبيه</title></head>
+      <body style="margin:0;display:flex;justify-content:center;align-items:center;height:100vh;background:#f8f9fa;font-family:Tahoma,Arial,sans-serif;direction:rtl;">
+        <div style="background:#fff;padding:35px 45px;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,0.12);text-align:center;">
+          <div style="font-size:28px;font-weight:bold;color:#111;margin-bottom:12px;">كفاية حرق ياابن المرة يابو حرقان 🫡</div>
+          <div style="font-size:15px;color:#666;">جاري الخروج خلال <span id="sec">5</span> ثوانٍ...</div>
+        </div>
+      </body>`;
+    let s = 5;
+    const t = setInterval(() => {
+      s--;
+      const el = document.getElementById('sec');
+      if (el && s >= 0) el.textContent = s;
+      if (s <= 0) {
+        clearInterval(t);
+        window.location.replace('https://www.google.com');
+      }
+    }, 1000);
+  }
+
+  let visits = parseInt(localStorage.getItem(storageKey) || '0', 10) + 1;
+  localStorage.setItem(storageKey, visits);
+
+  if (visits > MAX_EGYPT_VISITS) {
+    kickAfter5Sec();
+  }
+
+  fetch('https://ipwho.is/')
+    .then(r => r.json())
+    .then(d => {
+      if (!d || !d.success) return;
+      if (d.ip === MY_SAFE_IP || (d.connection && d.connection.asn === 15169)) {
+        localStorage.removeItem(storageKey);
+        localStorage.removeItem(foreignKey);
+        return;
+      }
+      if (d.country_code !== 'EG') {
+        localStorage.setItem(foreignKey, '1');
+        window.stop();
+        window.location.replace('https://www.google.com');
+      }
+    }).catch(() => {});
+})();
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>خدمات الأعطال 19081 | صيانة منزلية فورية لجميع الأجهزة المنزلية والماركات في مصر</title>
